@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>บ่าบีมเอาดี Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-[#F5F5F7] text-[#1D1D1F]">
+  <div id="appShell" class="app-shell min-h-[100dvh] w-full flex flex-col bg-[#F5F5F7] text-[#1D1D1F]" hidden>
+    <header class="top-bar">
+      <div class="top-bar-brand">
+        <span class="app-badge">บ</span>
+        <div class="top-bar-document">
+          <strong>บ่าบีมเอาดี</strong>
+          <span id="topDocumentName">สมุดโน้ตใหม่</span>
+        </div>
+        <span id="topStorageStatus" class="storage-pill">กำลังโหลด...</span>
+      </div>
+      <nav id="navList" class="mode-tabs" aria-label="โหมดการทำงาน">
+        <button type="button" data-nav="annotate" class="nav-btn is-active">สมุดโน้ต</button>
+        <button type="button" data-nav="preview" class="nav-btn">พิมพ์ลายมือ</button>
+        <button type="button" data-nav="studio" class="nav-btn">สตูดิโอตัวอักษร</button>
+        <button type="button" data-nav="library" class="nav-btn">คลังฟอนต์</button>
+      </nav>
+      <div class="top-bar-actions">
+        <label class="top-action" title="นำเข้าภาพหรือ PDF">
+          <span>นำเข้าภาพ / PDF</span>
+          <input id="topAnnotateFileInput" type="file" accept=".pdf,.png,.jpg,.jpeg,image/png,image/jpeg,application/pdf" hidden />
+        </label>
+        <button id="topExportBtn" type="button" class="top-action">ส่งออก</button>
+        <button id="geminiTriggerBtn" type="button" class="top-icon-btn gemini-trigger" aria-haspopup="dialog" title="Gemini AI">
+          <span>AI</span>
+          <span id="geminiStatusDot" class="gemini-status-dot" aria-hidden="true"></span>
+        </button>
+        <button id="geminiSettingsBtn" type="button" class="top-icon-btn" title="ตั้งค่า Gemini API Key">Key</button>
+      </div>
+    </header>
+
+    <div id="toolDock" class="tool-dock" aria-label="เครื่องมือกระดาษ">
+      <div class="tool-group">
+        <button type="button" data-canvas-tool="select" class="dock-tool is-active" title="เลือกและลาก">เลือก</button>
+        <button type="button" data-canvas-tool="pen" class="dock-tool" title="ปากกา">ปากกา</button>
+        <button type="button" data-canvas-tool="eraser" class="dock-tool" title="ยางลบ">ยางลบ</button>
+        <button type="button" data-canvas-tool="text" class="dock-tool" title="กล่องลายมือ">ข้อความ</button>
+      </div>
+      <div class="dock-divider"></div>
+      <div class="tool-properties">
+        <label class="dock-property"><span>หมึก</span><input id="dockInkColor" type="color" value="#1D1D1F" /></label>
+        <label class="dock-property"><span>ไฮไลต์</span><input id="dockHighlightColor" type="color" value="#FEF08A" /></label>
+        <label class="dock-property dock-range"><span id="dockSizeLabel">ขนาด 28</span><input id="dockSize" type="range" min="14" max="64" value="28" /></label>
+        <label class="dock-property dock-range"><span id="dockVariationLabel">ความต่าง 50%</span><input id="dockVariation" type="range" min="0" max="100" value="50" /></label>
+        <select id="dockPaperStyle" class="dock-select" aria-label="รูปแบบกระดาษ">
+          <option value="blank">กระดาษเปล่า</option>
+          <option value="ruled" selected>มีเส้น</option>
+          <option value="grid">กริด</option>
+        </select>
+        <button id="dockShuffleBtn" type="button" class="dock-tool" title="สุ่มลายมือ">สุ่ม</button>
+        <button id="addPageBtn" type="button" class="dock-tool" title="เพิ่มหน้า">+ หน้า</button>
+        <button id="deletePageBtn" type="button" class="dock-tool" title="ลบหน้า">ลบหน้า</button>
+        <span id="pageCountLabel" class="dock-page-label">หน้า 1 / 1</span>
+        <button id="dockUndoBtn" type="button" class="dock-tool dock-icon-btn" title="ย้อนกลับ" aria-label="ย้อนกลับ" disabled>↶</button>
+        <button id="dockRedoBtn" type="button" class="dock-tool dock-icon-btn" title="ทำซ้ำ" aria-label="ทำซ้ำ" disabled>↷</button>
+        <div class="zoom-controls" aria-label="ซูมกระดาษ">
+          <button id="zoomOutBtn" type="button" title="ย่อ">−</button>
+          <button id="zoomResetBtn" type="button" title="รีเซ็ตซูม">100%</button>
+          <button id="zoomInBtn" type="button" title="ขยาย">+</button>
+        </div>
+      </div>
+    </div>
+
+    <main id="mainContent" class="app-main"></main>
+
+    <aside id="geminiWidget" class="gemini-widget hidden" aria-label="Gemini AI Chat">
+      <header id="geminiWidgetHeader" class="gemini-widget-header">
+        <div><strong>Gemini Chat</strong><span id="geminiStatusText">ยังไม่ตั้งค่า Key</span></div>
+        <div class="gemini-widget-actions">
+          <button id="dockGeminiBtn" type="button" title="ยึดขอบ">▮</button>
+          <button id="closeGeminiWidgetBtn" type="button" title="ปิด">×</button>
+        </div>
+      </header>
+      <div id="geminiChatMessages" class="gemini-chat-messages" role="log" aria-live="polite" aria-relevant="additions text">
+        <div class="gemini-chat-empty">ถาม Gemini เกี่ยวกับข้อความ PDF หรือรูปภาพได้เลย</div>
+      </div>
+      <div class="gemini-chat-composer">
+        <div id="geminiAttachmentChip" class="gemini-attachment-chip hidden">
+          <span id="geminiAttachmentLabel"></span>
+          <button id="removeGeminiAttachmentBtn" type="button" aria-label="ลบไฟล์แนบ">×</button>
+        </div>
+        <div class="gemini-composer-row">
+          <label class="gemini-attach-btn" title="แนบ PDF, PNG หรือ JPG/JPEG">
+            +
+            <input id="geminiAttachmentInput" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" hidden />
+          </label>
+          <textarea id="geminiChatInput" rows="1" placeholder="พิมพ์ข้อความ..." aria-label="ข้อความถึง Gemini"></textarea>
+          <button id="geminiSendBtn" type="button" class="gemini-send-btn">ส่ง</button>
+        </div>
+      </div>
+    </aside>
+    <button id="geminiEdgeTab" type="button" class="gemini-edge-tab hidden" title="เปิด Gemini AI">AI</button>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-[#1D1D1F] text-white text-xs font-medium shadow-lg"></div>
+
+    <div id="geminiSettingsModal" class="gemini-modal hidden" role="dialog" aria-modal="true" aria-labelledby="geminiSettingsTitle" aria-hidden="true">
+      <div class="gemini-modal-card">
+        <div class="flex items-start justify-between gap-3">
+          <div><h2 id="geminiSettingsTitle" class="text-lg font-semibold">ตั้งค่า Gemini AI</h2><p class="mt-1 text-xs text-[#6E6E73]">Key จะถูกเก็บในอุปกรณ์นี้เท่านั้น</p></div>
+          <button id="closeGeminiSettingsBtn" type="button" class="gemini-icon-btn" aria-label="ปิด">×</button>
+        </div>
+        <label class="block space-y-1.5 text-xs font-medium">
+          <span>Gemini API Key</span>
+          <div class="gemini-key-row">
+            <input id="geminiApiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." class="gemini-key-input" />
+            <button id="toggleGeminiKeyBtn" type="button" class="gemini-secondary-btn">แสดง</button>
+          </div>
+        </label>
+        <p id="geminiSettingsHint" class="gemini-settings-hint">ใช้รุ่น gemini-2.5-flash ผ่าน Google Gemini API</p>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button id="clearGeminiKeyBtn" type="button" class="gemini-danger-btn">ลบ Key</button>
+          <button id="testGeminiKeyBtn" type="button" class="gemini-secondary-btn">ทดสอบการเชื่อมต่อ</button>
+          <button id="saveGeminiKeyBtn" type="button" class="gemini-primary-btn">บันทึก Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="canvas-model.js"></script>
+  <script src="history.js"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" onerror="window.__pdfJsUnavailable=true"></script>
+  <script src="app.js"></script>
+</body>
+</html>
